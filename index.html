@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <link rel="icon" href="assets/oflog.png" sizes="any">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Природный код 45 — интерактивная карта</title>
+<style>
+:root{--green:#5e8048;--deep:#073f35;--ink:#203d32;--cream:#f4f3e8}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f4eb;color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+header{display:flex;align-items:center;justify-content:center;gap:22px;padding:22px 18px 14px;text-align:left}
+header img{width:min(250px,38vw);height:auto;max-height:115px;object-fit:contain}
+.kicker{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--green);font-weight:700}
+h1{margin:5px 0 0;font-size:clamp(25px,4vw,43px);line-height:1;color:var(--green);letter-spacing:.03em}
+.subtitle{margin:9px 0 0;color:#657568;font-size:14px}
+main{width:min(1440px,96vw);margin:0 auto 50px}
+.map-shell{position:relative;border:5px solid #fff;border-radius:20px;overflow:visible;box-shadow:0 14px 40px #233d281c;background:#dce8d6}
+.map-stage{position:relative;width:100%;aspect-ratio:16/9;border-radius:15px;overflow:visible}
+.map-stage:before{content:"";position:absolute;inset:0;background:url("assets/map-empty.jpg") center/100% 100% no-repeat;border-radius:15px}
+.map-stage:after{content:"";position:absolute;inset:0;border-radius:15px;pointer-events:none;box-shadow:inset 0 0 0 1px #ffffff70}
+.pin{position:absolute;left:var(--x);top:var(--y);z-index:2;transform:translate(-50%,-50%);border:0;padding:0;background:transparent;cursor:pointer}
+.pin-mark img {
+width: 100%;
+height: 100%;
+object-fit: contain;
+display: block;
+}
+.popup {
+bottom: calc(100% + 13px);
+top: auto;
+}
+
+/* Плашка снизу от точки */
+.pin.bottom .popup {
+top: calc(100% + 13px);
+bottom: auto;
+}
+
+/* Перенос стрелочки вниз */
+.pin.bottom .popup:after {
+top: -8px;
+bottom: auto;
+transform: rotate(225deg);
+}
+.pin-mark{display:grid;place-items:center;width:clamp(55px,6vw,100px);height:clamp(55px,6vw,100px);border-radius:50%;background:#f9fff0;border:3px solid var(--deep);color:var(--deep);font-weight:800;font-size:clamp(9px,1vw,13px);box-shadow:0 2px 8px #132c2760;transition:.2s}
+.pin:hover,.pin:focus-visible,.pin[aria-expanded="true"]{z-index:20;outline:none}
+.pin:hover .pin-mark,.pin:focus-visible .pin-mark,.pin[aria-expanded="true"] .pin-mark{transform:scale(1.16);background:var(--green);color:white;border-color:white}
+.popup{display:none;position:absolute;left:50%;bottom:calc(100% + 13px);transform:translateX(-50%);width:390px;padding:14px;background:#fffdf5;border:1px solid #d6dfca;border-radius:15px;box-shadow:0 12px 35px #142b2b45;text-align:left;color:var(--ink);white-space:normal}
+.pin:hover .popup,.pin:focus-visible .popup,.pin[aria-expanded="true"] .popup{display:block}
+.popup:after{content:"";position:absolute;left:calc(50% - 8px);bottom:-8px;width:15px;height:15px;background:#fffdf5;border-right:1px solid #d6dfca;border-bottom:1px solid #d6dfca;transform:rotate(45deg)}
+.popup-head{display:block;font-size:16px;font-weight:800;color:var(--deep);margin-bottom:9px}
+.popup-image{display:grid;place-items:center;height:82px;border:1px dashed #8da77b;border-radius:9px;background:linear-gradient(135deg,#e8efdf,#f8f8ee);color:#6b8557;font-size:10px;letter-spacing:.12em;font-weight:700;margin-bottom:9px}
+.popup-copy{display:block;font-size:12px;line-height:1.45;color:#59685c}
+.qr-row{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid #e4e8dc}
+.qr-row b,.qr-row small{display:block}.qr-row b{font-size:12px}.qr-row small{font-size:10px;color:#778276;margin-top:3px}
+.qr-placeholder{width:58px;height:58px;flex:none;background-image: url("assets/qr.png");
+background-size: contain;
+background-repeat: no-repeat;
+background-position: center;position:relative}
+.qr-placeholder:before,.qr-placeholder:after{content:"";position:absolute;width:13px;height:13px;top:0;left:0}
+.qr-placeholder:after{left:auto;right:0}
+.legend{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 5px;color:#6b7869;font-size:12px}
+.legend strong{color:var(--deep)}
+.video-section{margin:28px auto 0;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(220px,.75fr);gap:22px;align-items:center;background:#fff;border-radius:18px;padding:20px;box-shadow:0 8px 28px #233d2810}
+.video-box{aspect-ratio:16/9;background:linear-gradient(135deg,#203f32,#6d8c58);border-radius:12px;display:grid;place-items:center;color:white;text-align:center;padding:20px}
+.play{width:58px;height:58px;border:2px solid #ffffffbd;border-radius:50%;display:grid;place-items:center;font-size:24px;margin:0 auto 12px;padding-left:4px}
+.video-box small{display:block;opacity:.8;margin-top:6px}
+.video-info h2{font-size:23px;color:var(--deep);margin:0 0 9px}.video-info p{font-size:14px;line-height:1.55;color:#657568;margin:0}
+footer{text-align:center;padding:25px;color:#7b8879;font-size:11px}
+@media(max-width:700px){header{gap:12px;padding:16px 10px}header img{width:34vw}.subtitle{font-size:11px}.map-shell{border-width:3px;border-radius:12px}.map-stage{overflow:visible}.pin-mark{width:20px;height:20px;border-width:2px;font-size:8px}.popup{width:min(230px,70vw);padding:11px}.video-section{grid-template-columns:1fr;padding:13px}.video-info h2{font-size:19px}.legend{font-size:10px}}
+</style>
+</head>
+<body>
+<header>
+<img src="assets/logo.png" alt="Логотип Природный код 45">
+<div><div class="kicker">Интерактивная карта</div><h1>ПРИРОДНЫЙ КОД 45</h1><p class="subtitle">Исследуй природные символы Курганской области</p></div>
+</header>
+
+<main>
+<br><br><br>
+  <div class="map-shell">
+<div class="map-stage" id="map">
+
+  <!-- \n<button class="pin" style="--x:45.465%;--y:10.995%" aria-label="Открыть символ 2" aria-expanded="false"><span class="pin-mark">02</span><span class="popup"><span class="popup-head">Символ 02</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество</b><small>Место для QR-кода</small></span></span></span></button> -->
+  <!-- \n<button class="pin" style="--x:18.340%;--y:18.750%" aria-label="Открыть символ 3" aria-expanded="false"><span class="pin-mark">03</span><span class="popup"><span class="popup-head">Символ 03</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество</b><small>Место для QR-кода</small></span></span></span></button> -->
+  <!-- \n<button class="pin" style="--x:30.329%;--y:15.278%" aria-label="Открыть символ 4" aria-expanded="false"><span class="pin-mark">04</span><span class="popup"><span class="popup-head">Символ 04</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество</b><small>Место для QR-кода</small></span></span></span></button> --> 
+  \n<button class="pin" style="--x:30.962%;--y:22.338%" aria-label="Открыть символ Минеральная Вода" aria-expanded="false"><span class="pin-mark"><img src="assets/logos/3.png"></span><span class="popup"><span class="popup-head">Минеральная вода 315</span><span class="popup-copy">В июне 1958 года Курганская комплексная геологоразведочная экспедиция начала исследование строения территории Курганской области. Были определены масштабы и объемы железорудных месторождений, урановых руд, строительных песков, кирпичных и керамзитовых глин, вопросы исследования водоносных горизонтов, проводилось глубинное бурение и сбор образцов горных пород. Одновременно определялась возможность снабжения городов питьевой водой. Более трех десятков скважин позволили исследовать запасы подземных вод:: при более глубоком бурении было открыто шадринское месторождение минеральной воды. В 1970-х годах начата его эксплуатация.</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество ВК</b><small>Природный код 45</small></span></span></span></button>
+  \n<button class="pin" style="--x:38.139%;--y:20.718%" aria-label="Открыть символ 6" aria-expanded="false"><span class="pin-mark"><img src="assets/logos/1.png"></span><span class="popup"><span class="popup-head">Шадринский Гусь</span><span class="popup-copy">«Шадринский гусь» – гербовая фигура Шадринского района, утвержденного 25 декабря 2003 года.Сюжет повести «Шадринский гусь» постепенно обрел свойства популярного городского мифа. Не имея представления о содержании повести, шадринцы с удовольствием пересказывают упрощенный вариант ее сюжета, согласно которому Шадринск когда-то славился гусями, и они совершали путешествие в Санкт–Петербург, прямо к столу императрицы, часто продавались за границу.Словосочетание «Шадринский гусь» изначально относилось к одомашненной в Приисетье породе серых гусей, названной по именованию уезда. Ныне в Шадринском районе всех пегих гусей называют шадринскими.</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество ВК</b><small>Природный код 45</small></span></span></span></button> 
+  \n<button class="pin" style="--x:46.798%;--y:20.602%" aria-label="Открыть символ 7" aria-expanded="false"><span class="pin-mark"><img src="assets/logos/8.png"></span><span class="popup"><span class="popup-head">Берещенье</span><span class="popup-copy">Берещенье — народный праздник, который отмечается 11 апреля (по старому стилю — 29 марта) и посвящён берёзе — одному из самых почитаемых деревьев на Руси. Название праздника связано с традицией собирать берёзовый сок, который в этот день, по народным поверьям, обладает особой живительной силой.</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество ВК</b><small>Природный код 45</small></span></span></span></button>
+  \n<button class="pin" style="--x:45.768%;--y:34.838%" aria-label="Открыть символ 8" aria-expanded="false"><span class="pin-mark">08</span><span class="popup"><span class="popup-head">Символ 08</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество ВК</b><small>Природный код 45</small></span></span></span></button>
+  \n<button class="pin" style="--x:23.669%;--y:38.069%" aria-label="Открыть символ 9" aria-expanded="false"><span class="pin-mark"><img src="assets/logos/21.png"></span><span class="popup"><span class="popup-head">Ветреница</span><span class="popup-copy">А знаете, что самое удивительное? Ветреница лесная впервые зацветает только на шестой-девятый год жизни. Шесть лет — это целое детство. Всё это время растение копит силы, наращивает корневище, ждёт. И один цветок живёт совсем недолго — неделю, максимум две. Представляете: столько лет подготовки — и всего пара недель цветения. Но за это время ветреница успевает сделать главное: привлечь опылителей и дать семена.</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество ВК</b><small>Природный код 45</small></span></span></span></button>
+   \n<button class="pin" style="--x:14.835%;--y:30.856%" aria-label="Открыть символ 10" aria-expanded="false"><span class="pin-mark"><img src="assets/logos/16.png"></span><span class="popup"><span class="popup-head">Иванов Камень</span><span class="popup-copy">Иванов камень — единственное в Курганской области настоящее скальное обнажение. Скала сложена кварцевым порфиром, высятся над рекой на 20 метров и тянутся вдоль берега на 50 метров. Для региона, где почти повсюду степи и равнины, это настоящий феномен. Скала покрыта лишайниками — от рыжего до светло-серого. Здесь растут растения, которых больше нет нигде в Зауралье: уральский тимьян, сибирская крупка, альпийская астра. 33 вида растений, встречающихся на этой территории, занесены в Красную книгу.
+Река, рождённая из слёз принцессы. Скала, где выросли редкие цветы. Камни, что хранят рисунки, нарисованные самой природой. Девушка с густыми чёрными бровями, чьё имя живёт в названии урочища уже вторую сотню лет.</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество</b><small>Место для QR-кода</small></span></span></span></button> -->
+  \n<button class="pin" style="--x:34.083%;--y:38.194%" aria-label="Открыть символ Река Исеть" aria-expanded="false"><span class="pin-mark"><img src="assets/logos/2.png"></span><span class="popup"><span class="popup-head">Река Исеть</span><span class="popup-copy">Река Исеть – крупнейшая транзитная артерия на очерченной территории: объединяет Екатеринбург, Каменск-Уральский, Катайск, Далматово, Шадринск, Ялуторовск и др. Со Среднего Урала Исеть несет свои воды в Западную Сибирь; минуя Каменск-Уральский. Река обретает все признаки равнинной, нередко делится на два и даже три рукава, шириной иногда до 80 метров. Глубина небольшая, редко до метра, но местами и до двух. Протекает Исеть с Запада на восток на протяжении 600 километров. Скорость течения реки около двадцати сантиметров в секунду.</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество ВК</b><small>Природный код 45</small></span></span></span></button>
+  <!-- \n<button class="pin" style="--x:38.260%;--y:45.486%" aria-label="Открыть символ 12" aria-expanded="false"><span class="pin-mark">12</span><span class="popup"><span class="popup-head">Символ 12</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество</b><small>Место для QR-кода</small></span></span></span></button> -->
+  \n<button class="pin" style="--x:57.212%;--y:42.477%" aria-label="Открыть символ 13" aria-expanded="false"><span class="pin-mark">13</span><span class="popup"><span class="popup-head">Символ 13</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество ВК</b><small>Природный код 45</small></span></span></span></button>
+  \n<button class="pin" style="--x:70.774%;--y:46.991%" aria-label="Открыть символ 14" aria-expanded="false"><span class="pin-mark">14</span><span class="popup"><span class="popup-head">Символ 14</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество ВК</b><small>Природный код 45</small></span></span></span></button>
+  \n<button class="pin" style="--x:76.768%;--y:53.819%" aria-label="Открыть символ 15" aria-expanded="false"><span class="pin-mark">15</span><span class="popup"><span class="popup-head">Символ 15</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество ВК</b><small>Природный код 45</small></span></span></span></button>
+  <!-- \n<button class="pin" style="--x:82.581%;--y:55.556%" aria-label="Открыть символ 16" aria-expanded="false"><span class="pin-mark">16</span><span class="popup"><span class="popup-head">Символ 16</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество</b><small>Место для QR-кода</small></span></span></span></button> -->
+  \n<button class="pin" style="--x:61.450%;--y:54.977%" aria-label="Открыть символ 17" aria-expanded="false"><span class="pin-mark">17</span><span class="popup"><span class="popup-head">Символ 17</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество ВК</b><small>Природный код 45</small></span></span></span></button>
+  <!-- \n<button class="pin" style="--x:69.987%;--y:59.144%" aria-label="Открыть символ 18" aria-expanded="false"><span class="pin-mark">18</span><span class="popup"><span class="popup-head">Символ 18</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество</b><small>Место для QR-кода</small></span></span></span></button> -->
+  \n<button class="pin" style="--x:51.217%;--y:58.796%" aria-label="Открыть символ 19" aria-expanded="false"><span class="pin-mark">19</span><span class="popup"><span class="popup-head">Символ 19</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество ВК</b><small>Природный код 45</small></span></span></span></button>
+  <!-- \n<button class="pin" style="--x:57.030%;--y:54.977%" aria-label="Открыть символ 20" aria-expanded="false"><span class="pin-mark">20</span><span class="popup"><span class="popup-head">Символ 20</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество</b><small>Место для QR-кода</small></span></span></span></button> -->
+  \n<button class="pin" style="--x:45.405%;--y:50.694%" aria-label="Открыть символ 21" aria-expanded="false"><span class="pin-mark">21</span><span class="popup"><span class="popup-head">Символ 21</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество ВК</b><small>Природный код 45</small></span></span></span></button>
+  \n<button class="pin" style="--x:34.688%;--y:50.347%" aria-label="Открыть символ 22" aria-expanded="false"><span class="pin-mark">22</span><span class="popup"><span class="popup-head">Символ 22</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество ВК</b><small>Природный код 45</small></span></span></span></button>
+  <!-- \n<button class="pin" style="--x:31.479%;--y:59.375%" aria-label="Открыть символ 23" aria-expanded="false"><span class="pin-mark">23</span><span class="popup"><span class="popup-head">Символ 23</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество</b><small>Место для QR-кода</small></span></span></span></button> -->
+  \n<button class="pin" style="--x:15.071%;--y:65.972%" aria-label="Открыть символ 24" aria-expanded="false"><span class="pin-mark">24</span><span class="popup"><span class="popup-head">Символ 24</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество ВК</b><small>Природный код 45</small></span></span></span></button>
+  \n<button class="pin" style="--x:28.997%;--y:70.833%" aria-label="Открыть символ 25" aria-expanded="false"><span class="pin-mark">25</span><span class="popup"><span class="popup-head">Символ 25</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество ВК</b><small>Природный код 45</small></span></span></span></button>
+  \n<button class="pin" style="--x:36.020%;--y:72.569%" aria-label="Открыть символ 26" aria-expanded="false"><span class="pin-mark">26</span><span class="popup"><span class="popup-head">Символ 26</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество ВК</b><small>Природный код 45</small></span></span></span></button>
+  <!-- \n<button class="pin" style="--x:42.983%;--y:70.255%" aria-label="Открыть символ 27" aria-expanded="false"><span class="pin-mark">27</span><span class="popup"><span class="popup-head">Символ 27</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество</b><small>Место для QR-кода</small></span></span></span></button> -->
+  <!-- \n<button class="pin" style="--x:47.161%;--y:68.287%" aria-label="Открыть символ 28" aria-expanded="false"><span class="pin-mark">28</span><span class="popup"><span class="popup-head">Символ 28</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество</b><small>Место для QR-кода</small></span></span></span></button> -->
+  \n<button class="pin" style="--x:61.389%;--y:69.676%" aria-label="Открыть символ 29" aria-expanded="false"><span class="pin-mark">29</span><span class="popup"><span class="popup-head">Символ 29</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество ВК</b><small>Природный код 45</small></span></span></span></button>
+  \n<button class="pin" style="--x:70.108%;--y:77.315%" aria-label="Открыть символ 30" aria-expanded="false"><span class="pin-mark">30</span><span class="popup"><span class="popup-head">Символ 30</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество ВК</b><small>Природный код 45</small></span></span></span></button>
+  \n<button class="pin" style="--x:45.647%;--y:78.241%" aria-label="Открыть символ 31" aria-expanded="false"><span class="pin-mark">31</span><span class="popup"><span class="popup-head">Символ 31</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество ВК</b><small>Природный код 45</small></span></span></span></button>
+  \n<button class="pin" style="--x:39.108%;--y:83.333%" aria-label="Открыть символ 32" aria-expanded="false"><span class="pin-mark">32</span><span class="popup"><span class="popup-head">Символ 32</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество ВК</b><small>Природный код 45</small></span></span></span></button>
+  <!-- \n<button class="pin" style="--x:34.446%;--y:85.880%" aria-label="Открыть символ 33" aria-expanded="false"><span class="pin-mark">33</span><span class="popup"><span class="popup-head">Символ 33</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество</b><small>Место для QR-кода</small></span></span></span></button> -->
+  \n<button class="pin" style="--x:27.967%;--y:94.792%" aria-label="Открыть символ 34" aria-expanded="false"><span class="pin-mark">34</span><span class="popup"><span class="popup-head">Символ 34</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество</b><small>Природный код 45</small></span></span></span></button>
+  <!-- \n<button class="pin" style="--x:41.833%;--y:94.907%" aria-label="Открыть символ 35" aria-expanded="false"><span class="pin-mark">35</span><span class="popup"><span class="popup-head">Символ 35</span><span class="popup-copy">текст</span><span class="qr-row"><span class="qr-placeholder" aria-hidden="true"></span><span><b>Сообщество</b><small>Место для QR-кода</small></span></span></span></button> -->
+
+
+<div class="legend"><span> Наведите курсор или нажмите на метку</span><span>Природа • История • Символы региона</span></div>
+<section class="video-section">
+</section>
+</main>
+<footer>Демонстрационная версия интерактивной карты · Природный код 45</footer>
+<script>
+// На телефонах открываем карточку нажатием; повторное нажатие закрывает её.
+document.querySelectorAll('.pin').forEach(pin=>{
+  pin.addEventListener('click',()=>{
+    const wasOpen=pin.getAttribute('aria-expanded')==='true';
+    document.querySelectorAll('.pin').forEach(other=>other.setAttribute('aria-expanded','false'));
+    pin.setAttribute('aria-expanded',String(!wasOpen));
+  });
+});
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.pin')) document.querySelectorAll('.pin').forEach(p=>p.setAttribute('aria-expanded','false'));
+});
+document.querySelectorAll('.pin').forEach(pin => {
+const position = parseFloat(pin.style.getPropertyValue('--y'));
+if (position < 50) {
+    pin.classList.add('bottom');
+}
+});
+</script>
+</body></html>
